@@ -659,6 +659,7 @@ body{font-size:15px}
       <div class="kicker">Schedule</div><h3 class="section-title" id="h-booking" tabindex="-1" style="font-size:clamp(24px,3vw,32px)">Book a Discovery Call</h3>
       <p class="section-intro">Let’s discuss your business needs and explore how Gael Creative can help streamline your administrative workflows through AI, automation, and CRM optimization.</p>
       <form id="inquiryForm" novalidate>
+      <div class="booking-notice" id="bookingNotice" role="note" style="margin:0 0 16px;padding:14px 18px;border-radius:18px;background:#eaf4ed;border:1.5px solid rgba(52,78,65,.28);color:#22372d;font-size:14.5px;line-height:1.6"><strong>Online booking opens soon.</strong> We're finishing tests on our booking system, so this form isn't accepting bookings yet. You can still browse available times. To book a Discovery Call now, email <a href="mailto:hello@gaelcreative.com" style="color:#123b5d;font-weight:700">hello@gaelcreative.com</a>.</div>
       <div class="booking-grid booking-preview">
         <div class="calendar-frame">
           <div class="calendar-head"><h3 id="calendarMonth">November 2026</h3><div class="calendar-nav"><button type="button" id="prevMonth" aria-label="Previous month">‹</button><button type="button" id="nextMonth" aria-label="Next month">›</button></div></div>
@@ -764,12 +765,15 @@ document.querySelectorAll('.swatch').forEach(s=>s.addEventListener('click',async
 const N8N_WEBHOOK_URL='https://n8n-latest-version-production-2af4.up.railway.app/webhook/gaelcreative-booking';
 const N8N_AVAILABILITY_URL='https://n8n-latest-version-production-2af4.up.railway.app/webhook/9fd476ab-6a96-44ed-880f-e52f056b6225';
 const form=document.getElementById('inquiryForm'),sendBtn=document.getElementById('sendBtn');
+const BOOKING_ENABLED=false; /* testing phase: set to true at production launch to accept bookings */
+if(!BOOKING_ENABLED){sendBtn.disabled=true;sendBtn.textContent='Online booking opens soon';sendBtn.setAttribute('aria-describedby','bookingNotice')}
 const box={load:document.getElementById('formLoading'),ok:document.getElementById('formSuccess'),bad:document.getElementById('formError'),detail:document.getElementById('formErrorDetail')};
 const dateEl=document.getElementById('appointmentDate');
 {const n=new Date(Date.now()+8*36e5);dateEl.min=n.toISOString().slice(0,10)} /* today in Philippine Time */
 let sending=false,lastSent='';
 function showBox(k){['load','ok','bad'].forEach(n=>box[n].style.display=n===k?'block':'none')}
 form.addEventListener('submit',async e=>{e.preventDefault();
+ if(!BOOKING_ENABLED){box.detail.textContent='Online booking opens soon. Please email hello@gaelcreative.com to book a Discovery Call.';showBox('bad');return}
  if(sending)return;                      /* block duplicate clicks */
  if(!dateEl.value||!document.getElementById('appointmentTime').value){alert('Please choose an available date and time first.');return}
  if(!form.reportValidity())return;       /* block incomplete submissions */
