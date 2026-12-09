@@ -901,8 +901,8 @@ let verifyBookingSlot=async()=>({ok:false,reason:'Google Calendar availability c
   for(let i=0;i<first;i++){const blank=document.createElement('span');blank.className='calendar-blank';daysEl.append(blank)}
   for(let d=1;d<=count;d++){const date=new Date(y,m,d),key=[y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
    const btn=document.createElement('button');btn.type='button';btn.className='calendar-day';btn.textContent=d;
-   const past=key<today.key,weekend=date.getDay()===0||date.getDay()===6;
-   if(past||weekend){btn.disabled=true;btn.classList.add('day-disabled')}
+   const past=key<today.key,weekend=date.getDay()===0||date.getDay()===6,tooFar=key>new Date(Date.now()+8*36e5+60*864e5).toISOString().slice(0,10); /* bookings open up to 60 days ahead */
+   if(past||weekend||tooFar){btn.disabled=true;btn.classList.add('day-disabled')}
    else{btn.classList.add('day-open');btn.setAttribute('aria-label','Select '+fmt(date));btn.addEventListener('click',()=>selectDate(key,date))}
    if(chosen===key)btn.classList.add('day-selected');daysEl.append(btn)}
   document.getElementById('prevMonth').disabled=y===today.y&&m===today.m-1;
