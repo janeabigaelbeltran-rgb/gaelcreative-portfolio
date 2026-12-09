@@ -495,6 +495,7 @@ body{font-size:15px}
 @media(prefers-reduced-motion:reduce){.gc-chat,.gc-chat.is-open,.gc-msg,.gc-typing i{transition:none;animation:none}}
 @media print{.gc-chat,.gc-chat-launch{display:none!important}}
 </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -696,6 +697,8 @@ body{font-size:15px}
           <div class="field full"><label style="display:flex;gap:9px;align-items:flex-start;font-weight:500;cursor:pointer"><input type="checkbox" id="slotConfirmed" name="slotConfirmed" required style="width:18px;height:18px;margin-top:2px;accent-color:var(--sage)"><span>I have reviewed and confirmed the selected date and time above. *</span></label></div>
         </div>
         <p class="form-help">Please do not include patient-identifying information or sensitive medical data. Your appointment is confirmed by Google Calendar; this form sends your details to gaelcreative. See our <a href="/privacy-policy">Privacy Policy</a>.</p>
+        <div class="hp-field" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this field empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAAGnU1fKCGGSp32Aa" data-theme="light" data-action="booking" style="margin:4px 0 12px"></div>
         <button class="btn primary confirm-btn" type="submit" id="sendBtn">Confirm Booking</button>
         <div class="form-success form-loading" id="formLoading" role="status">Sending your booking details… please wait.</div><div class="form-success" id="formSuccess" role="status">Thank you! Your booking request has been received and your Discovery Call has been added to our calendar. gaelcreative will contact you at the email address you provided if anything needs confirming.</div><div class="form-success form-error" id="formError" role="alert">Sorry, your details could not be sent. Please try again, or email hello@gaelcreative.com directly. <span id="formErrorDetail" style="display:block;font-size:11px;margin-top:6px;opacity:.8"></span></div>
       </div>
@@ -758,8 +761,8 @@ document.querySelectorAll('.swatch').forEach(s=>s.addEventListener('click',async
  const em=s.querySelector('em');let ok=false;try{await navigator.clipboard.writeText(s.dataset.hex);ok=true}catch(e){}
  em.textContent=ok?'Copied ✓':'Select the code to copy';toast(ok?s.dataset.hex+' copied':s.dataset.hex);setTimeout(()=>em.textContent='',1800)}));
 /* ===== n8n webhook (PRODUCTION) ===== */
-const N8N_WEBHOOK_URL='https://n8n-latest-version-production-2af4.up.railway.app/webhook/gaelcreative-appointment-booking';
-const N8N_AVAILABILITY_URL='https://n8n-latest-version-production-2af4.up.railway.app/webhook/058acba4-1278-4e8b-9231-698f5bb96a87';
+const N8N_WEBHOOK_URL='https://n8n-latest-version-production-2af4.up.railway.app/webhook/gaelcreative-booking';
+const N8N_AVAILABILITY_URL='https://n8n-latest-version-production-2af4.up.railway.app/webhook/9fd476ab-6a96-44ed-880f-e52f056b6225';
 const form=document.getElementById('inquiryForm'),sendBtn=document.getElementById('sendBtn');
 const box={load:document.getElementById('formLoading'),ok:document.getElementById('formSuccess'),bad:document.getElementById('formError'),detail:document.getElementById('formErrorDetail')};
 const dateEl=document.getElementById('appointmentDate');
@@ -782,6 +785,9 @@ form.addEventListener('submit',async e=>{e.preventDefault();
   /* appointment details */
   'Call Type':v.call,'Call Duration':'30 minutes','Appointment Date':v.date,'Appointment Time':v.time,'Time Zone':'Philippine Time (UTC+8)'};
  const sig=JSON.stringify(payload);
+ payload.website=g('website');                       /* honeypot: real visitors leave it empty */
+ payload['cf-turnstile-response']=g('cf-turnstile-response'); /* Cloudflare Turnstile token */
+ if(!payload['cf-turnstile-response']){box.detail.textContent='Please complete the security check above the Confirm Booking button.';showBox('bad');return}
  if(sig===lastSent){showBox('ok');return}   /* identical booking already sent */
  sending=true;sendBtn.disabled=true;sendBtn.textContent='Sending…';showBox('load');
  const check=await verifyBookingSlot(v.date,v.time);
@@ -797,7 +803,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();
   console.error('Booking submission failed:',err);
   box.detail.textContent=err.name==='AbortError'?'Details: the request timed out.':err instanceof TypeError?'Details: the browser could not reach n8n (network problem or blocked by CORS).':'Details: '+err.message;
   showBox('bad');
- }finally{clearTimeout(timer);sending=false;sendBtn.disabled=false;sendBtn.textContent='Confirm Booking'}});
+ }finally{clearTimeout(timer);sending=false;sendBtn.disabled=false;sendBtn.textContent='Confirm Booking';try{if(window.turnstile)turnstile.reset()}catch(e){}}});
 function updateSummary(){ /* booking date and time are displayed in the selection panel */ }
 form.addEventListener('input',updateSummary);form.addEventListener('change',updateSummary);updateSummary();
 // Availability contract for the existing Railway endpoint:
